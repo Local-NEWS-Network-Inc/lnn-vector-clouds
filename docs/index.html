@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vector Clouds Explorer | Local News Network</title>
+<meta name="description" content="Type your own words and see the geometry of their relationships, using Stanford's GloVe word vectors.">
+<style>
+  :root {
+    --ink: #1d1d1f; --quiet: #5f6368; --rule: #d9dbe0; --bg: #ffffff; --panel: #f6f7f9;
+    --a: #e07b28; --b: #2f6fdb; --c: #2a9d5c; --axis: #555;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #ececef; --quiet: #a0a4ab; --rule: #3a3d44; --bg: #16171a; --panel: #1f2125; --axis: #b8bbc2; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  .dek { color: var(--quiet); margin: 0 0 24px; }
+  nav { display: flex; gap: 8px; margin: 0 0 20px; flex-wrap: wrap; }
+  nav button { font: inherit; padding: 8px 14px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); border-radius: 8px; cursor: pointer; }
+  nav button[aria-selected="true"] { border-color: var(--b); box-shadow: inset 0 0 0 1px var(--b); font-weight: 600; }
+  section[hidden] { display: none; }
+  .panel { background: var(--panel); border-radius: 10px; padding: 16px; margin: 0 0 16px; }
+  label { display: block; font-weight: 600; font-size: 14px; margin: 10px 0 4px; }
+  label small { font-weight: 400; color: var(--quiet); }
+  input[type=text], textarea { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); color: var(--ink); }
+  textarea { min-height: 88px; resize: vertical; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+  .go { margin-top: 12px; font: inherit; font-weight: 600; padding: 8px 18px; border: 0; border-radius: 8px; background: var(--b); color: #fff; cursor: pointer; }
+  .help { color: var(--quiet); font-size: 14px; margin: 0 0 8px; }
+  .warn { color: #c0392b; font-size: 14px; }
+  svg { width: 100%; height: auto; display: block; }
+  svg text { fill: var(--ink); font-family: inherit; }
+  table { border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+  th, td { padding: 6px 10px; text-align: right; border-bottom: 1px solid var(--rule); }
+  th:first-child, td:first-child { text-align: left; }
+  .matrix td { font-variant-numeric: tabular-nums; }
+  .lean-pos { color: var(--c); font-weight: 600; }
+  .lean-neg { color: var(--a); font-weight: 600; }
+  #status { color: var(--quiet); font-size: 14px; margin: 0 0 16px; }
+  footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--rule); color: var(--quiet); font-size: 14px; }
+  a { color: var(--b); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Vector Clouds Explorer</h1>
+  <p class="dek">Type your own words and see the geometry behind them. Every word is an arrow in a 100-dimensional space. Words used in similar company point in similar directions.</p>
+  <p id="status">Loading 50,000 word vectors (about 5 MB)...</p>
+
+  <nav role="tablist">
+    <button role="tab" aria-selected="true" data-tab="words">Compare words</button>
+    <button role="tab" aria-selected="false" data-tab="clouds">Compare clouds</button>
+    <button role="tab" aria-selected="false" data-tab="analogy">Analogies</button>
+  </nav>
+
+  <!-- 1. Compare words -->
+  <section id="tab-words">
+    <div class="panel">
+      <p class="help">The first word is the anchor. The drawing shows the real angle between it and each other word. Small angle: close in meaning. Near 90°: unrelated. Past 90°: leaning away.</p>
+      <label for="w-in">Words <small>separated by commas or spaces</small></label>
+      <input id="w-in" type="text" value="doctor, nurse, hospital, tuba, kumquat">
+      <button class="go" id="w-go">Show the angles</button>
+    </div>
+    <div id="w-out"></div>
+  </section>
+
+  <!-- 2. Compare clouds -->
+  <section id="tab-clouds" hidden>
+    <div class="panel">
+      <p class="help">A phrase becomes a cloud of word arrows. Its center is the average arrow. This compares where two clouds center relative to two reference clouds. Filler words like "the" and "your" are dropped. The defaults are the coupons from the article.</p>
+      <div class="row">
+        <div><label for="c-a">Phrase A</label><textarea id="c-a">Back to school special. Bring in your device and get 10 percent off any repair.</textarea></div>
+        <div><label for="c-b">Phrase B</label><textarea id="c-b">Nominate a teacher who needs a phone repair. You get 10 percent off and the teacher gets their phone repaired free.</textarea></div>
+      </div>
+      <div class="row">
+        <div><label for="c-r1">Reference 1 <small>(drawn going up)</small></label><input id="c-r1" type="text" value="community neighbors together belong gratitude volunteer friends honor"><label for="c-r1n">Name for reference 1</label><input id="c-r1n" type="text" value="community"></div>
+        <div><label for="c-r2">Reference 2 <small>(drawn going right)</small></label><input id="c-r2" type="text" value="discount price purchase sale deal cost payment customer"><label for="c-r2n">Name for reference 2</label><input id="c-r2n" type="text" value="transaction"></div>
+      </div>
+      <button class="go" id="c-go">Compare the clouds</button>
+    </div>
+    <div id="c-out"></div>
+  </section>
+
+  <!-- 3. Analogies -->
+  <section id="tab-analogy" hidden>
+    <div class="panel">
+      <p class="help">Arrow arithmetic: start at the first word, subtract the second, add the third, and see which words land nearest. The classic example is king − man + woman.</p>
+      <div class="row">
+        <div><label for="a-1">Start with</label><input id="a-1" type="text" value="king"></div>
+        <div><label for="a-2">Subtract</label><input id="a-2" type="text" value="man"></div>
+      </div>
+      <div class="row">
+        <div><label for="a-3">Add</label><input id="a-3" type="text" value="woman"></div>
+        <div></div>
+      </div>
+      <button class="go" id="a-go">Do the arithmetic</button>
+    </div>
+    <div id="a-out"></div>
+  </section>
+
+  <footer>
+    Built for the article "Vector Clouds" by Nathan Morris, CTO of <a href="https://lnn.news">Local News Network</a>.
+    Word vectors: <a href="https://nlp.stanford.edu/projects/glove/">GloVe</a> (Pennington, Socher and Manning, Stanford, 2014), the 50,000 most common words from glove-wiki-gigaword-100 (plus a few article examples), public domain (ODC-PDDL).
+    Everything runs in your browser. Nothing you type is sent anywhere.
+    Source code and data: <a href="https://github.com/Local-NEWS-Network-Inc/lnn-vector-clouds">GitHub</a>.
+  </footer>
+</main>
+
+<script>
+"use strict";
+const DIM = 100;
+const STOP = new Set("a an the and or of to for in on your you get gets their its is it any our with at by".split(" "));
+let VOCAB = [], INDEX = new Map(), Q, SCALES, RANKS, READY = false;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (x, d = 3) => (x < 0 ? "\u2212" : "") + Math.abs(x).toFixed(d);
+const signed = (x, d = 3) => (x >= 0 ? "+" : "\u2212") + Math.abs(x).toFixed(d);
+
+// ---------- data ----------
+async function load() {
+  const [v, q, s, r] = await Promise.all([
+    fetch("data/vocab.txt").then((x) => x.text()),
+    fetch("data/vectors.bin").then((x) => x.arrayBuffer()),
+    fetch("data/scales.bin").then((x) => x.arrayBuffer()),
+    fetch("data/ranks.bin").then((x) => x.arrayBuffer()),
+  ]);
+  VOCAB = v.trim().split("\n");
+  VOCAB.forEach((w, i) => INDEX.set(w, i));
+  Q = new Int8Array(q); SCALES = new Float32Array(s); RANKS = new Int32Array(r);
+  READY = true;
+  $("status").textContent = `Ready. ${VOCAB.length.toLocaleString()} words loaded.`;
+  runWords(); runClouds(); runAnalogy();
+}
+
+// Unit vector for a word (or null if not in the vocabulary)
+function vec(w) {
+  const i = INDEX.get(w);
+  if (i === undefined) return null;
+  const out = new Float32Array(DIM);
+  let n = 0;
+  for (let d = 0; d < DIM; d++) { out[d] = Q[i * DIM + d] * SCALES[i]; n += out[d] * out[d]; }
+  n = Math.sqrt(n);
+  for (let d = 0; d < DIM; d++) out[d] /= n;
+  return out;
+}
+const dot = (a, b) => { let s = 0; for (let d = 0; d < DIM; d++) s += a[d] * b[d]; return s; };
+const norm = (a) => Math.sqrt(dot(a, a));
+const unit = (a) => { const n = norm(a); return a.map((x) => x / n); };
+const splitWords = (t) => (t.toLowerCase().match(/[a-z]+/g) || []);
+
+// Words of a phrase that GloVe knows, minus filler, plus the ones it doesn't know
+function cloudWords(text) {
+  const all = splitWords(text).filter((w) => !STOP.has(w));
+  return { known: all.filter((w) => INDEX.has(w)), unknown: [...new Set(all.filter((w) => !INDEX.has(w)))] };
+}
+// Weighted average of unit vectors. weighted=true: rarer words count more (log of rank).
+function mean(words, weighted) {
+  const w = words.map((x) => (weighted ? Math.log(RANKS[INDEX.get(x)] + 2) : 1));
+  const tot = w.reduce((a, b) => a + b, 0);
+  const m = new Float32Array(DIM);
+  words.forEach((x, k) => { const v = vec(x); for (let d = 0; d < DIM; d++) m[d] += (w[k] / tot) * v[d]; });
+  return m;
+}
+const unknownNote = (list) => list.length ? `<p class="warn">Not among the 50,000 most common words, so left out: ${list.map(esc).join(", ")}</p>` : "";
+
+// ---------- 1. Compare words ----------
+const PALETTE = ["var(--b)", "var(--a)", "var(--c)", "#8e44ad", "#c0392b", "#16a085", "#d35400", "#7f8c8d", "#2c3e50", "#b7950b"];
+function runWords() {
+  if (!READY) return;
+  const words = [...new Set(splitWords($("w-in").value))].slice(0, 10);
+  const known = words.filter((w) => INDEX.has(w)), unknown = words.filter((w) => !INDEX.has(w));
+  if (known.length < 2) { $("w-out").innerHTML = unknownNote(unknown) + `<p class="warn">Enter at least two words from the vocabulary.</p>`; return; }
+  const vs = known.map(vec);
+  const anchor = known[0];
+  // Fan drawing: real angle between the anchor and each word
+  const W = 760, H = 380, ox = 380, oy = 330, L = 230;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Angles between ${esc(anchor)} and the other words">`;
+  svg += `<defs>${PALETTE.map((c, i) => `<marker id="m${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join("")}</defs>`;
+  svg += `<line x1="${ox - L - 20}" y1="${oy}" x2="${ox + L + 20}" y2="${oy}" stroke="var(--rule)"/>`;
+  svg += `<text x="${ox + L + 10}" y="${oy + 22}" font-size="12" text-anchor="end" style="fill:var(--quiet)">0° (same direction)</text>`;
+  svg += `<text x="${ox}" y="${oy - L - 26}" font-size="12" text-anchor="middle" style="fill:var(--quiet)">90° (unrelated)</text>`;
+  svg += `<line x1="${ox}" y1="${oy}" x2="${ox}" y2="${oy - L - 14}" stroke="var(--rule)" stroke-dasharray="4 4"/>`;
+  svg += `<text x="${ox - L - 10}" y="${oy + 22}" font-size="12" style="fill:var(--quiet)">180° (opposite)</text>`;
+  known.forEach((w, i) => {
+    const c = dot(vs[0], vs[i]);
+    const ang = Math.acos(Math.max(-1, Math.min(1, c)));
+    const x = ox + L * Math.cos(ang), y = oy - L * Math.sin(ang);
+    const lx = ox + (L + 16) * Math.cos(ang), ly = oy - (L + 16) * Math.sin(ang);
+    const anchorPos = Math.cos(ang) > 0.2 ? "start" : Math.cos(ang) < -0.2 ? "end" : "middle";
+    svg += `<line x1="${ox}" y1="${oy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${PALETTE[i]}" stroke-width="2" marker-end="url(#m${i})"/>`;
+    svg += `<text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" font-size="13" font-weight="600" text-anchor="${anchorPos}">${esc(w)}${i ? ` ${(ang * 180 / Math.PI).toFixed(0)}°` : ""}</text>`;
+  });
+  svg += `</svg>`;
+  // Similarity matrix
+  let tbl = `<table class="matrix"><tr><th></th>${known.map((w) => `<th>${esc(w)}</th>`).join("")}</tr>`;
+  known.forEach((a, i) => {
+    tbl += `<tr><th>${esc(a)}</th>` + known.map((b, j) => {
+      const c = dot(vs[i], vs[j]);
+      const shade = i === j ? "transparent" : c >= 0 ? `rgba(47,111,219,${(c * 0.55).toFixed(2)})` : `rgba(224,123,40,${(-c * 0.55).toFixed(2)})`;
+      return `<td style="background:${shade}">${i === j ? "\u2014" : fmt(c, 2)}</td>`;
+    }).join("") + `</tr>`;
+  });
+  tbl += `</table>`;
+  $("w-out").innerHTML = unknownNote(unknown) +
+    `<div class="panel">${svg}</div>` +
+    `<div class="panel"><strong>Cosine scores between every pair</strong><p class="help">1 = same direction, 0 = unrelated, below 0 = leaning away. Blue leans together, orange leans apart.</p>${tbl}</div>`;
+}
+
+// ---------- 2. Compare clouds ----------
+function runClouds() {
+  if (!READY) return;
+  const A = cloudWords($("c-a").value), B = cloudWords($("c-b").value);
+  const R1 = cloudWords($("c-r1").value), R2 = cloudWords($("c-r2").value);
+  const n1 = $("c-r1n").value.trim() || "reference 1", n2 = $("c-r2n").value.trim() || "reference 2";
+  const unknown = [...new Set([...A.unknown, ...B.unknown, ...R1.unknown, ...R2.unknown])];
+  if (!A.known.length || !B.known.length || !R1.known.length || !R2.known.length) {
+    $("c-out").innerHTML = unknownNote(unknown) + `<p class="warn">Each box needs at least one word from the vocabulary.</p>`; return;
+  }
+  // Reference clouds always use a plain average, as in the article
+  const r1 = unit(mean(R1.known, false)), r2 = unit(mean(R2.known, false));
+  const lean = (p, weighted) => { const c = unit(mean(p, weighted)); const s1 = dot(c, r1), s2 = dot(c, r2); return { s1, s2, lean: s1 - s2 }; };
+  const rows = [["A", A.known], ["B", B.known]].map(([k, w]) => ({ k, plain: lean(w, false), wt: lean(w, true) }));
+  let tbl = `<table><tr><th>Phrase</th><th>${esc(n1)}</th><th>${esc(n2)}</th><th>Lean, plain</th><th>Lean, weighted</th></tr>`;
+  rows.forEach((r) => {
+    tbl += `<tr><td>${r.k}</td><td>${fmt(r.plain.s1)}</td><td>${fmt(r.plain.s2)}</td>` +
+      `<td class="${r.plain.lean >= 0 ? "lean-pos" : "lean-neg"}">${signed(r.plain.lean)}</td>` +
+      `<td class="${r.wt.lean >= 0 ? "lean-pos" : "lean-neg"}">${signed(r.wt.lean)}</td></tr>`;
+  });
+  tbl += `</table>`;
+
+  // Projection onto the plane of the two reference directions: x along r2, y along r1 made perpendicular
+  const e1 = r2; const k = dot(r1, e1); const e2 = unit(r1.map((x, d) => x - k * e1[d]));
+  const P = (v) => [dot(v, e1), dot(v, e2)];
+  const pts = [];
+  const shared = new Set(A.known.filter((w) => B.known.includes(w)));
+  [...new Set(A.known)].forEach((w) => pts.push({ w, p: P(vec(w)), kind: shared.has(w) ? "both" : "a" }));
+  [...new Set(B.known)].filter((w) => !shared.has(w)).forEach((w) => pts.push({ w, p: P(vec(w)), kind: "b" }));
+  const centers = [
+    { lab: "A center", p: P(mean(A.known, false)), col: "var(--a)", hollow: false },
+    { lab: "B center", p: P(mean(B.known, false)), col: "var(--b)", hollow: false },
+    { lab: "A weighted", p: P(mean(A.known, true)), col: "var(--a)", hollow: true },
+    { lab: "B weighted", p: P(mean(B.known, true)), col: "var(--b)", hollow: true },
+  ];
+  // Reference arrows: their true directions, drawn just long enough to frame the data
+  const reach = Math.max(...[...pts.map((x) => x.p), ...centers.map((c) => c.p)].map((p) => Math.hypot(p[0], p[1]))) * 1.1;
+  const r1d = P(r1), r2d = P(r2);
+  const r1p = r1d.map((x) => (x / Math.hypot(...r1d)) * reach), r2p = r2d.map((x) => (x / Math.hypot(...r2d)) * reach);
+  const all = [...pts.map((x) => x.p), ...centers.map((c) => c.p), r1p, r2p, [0, 0]];
+  const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
+  const W = 760, H = 520, pad = 60;
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const s = Math.min((W - 2 * pad - 80) / (maxX - minX || 1), (H - 2 * pad) / (maxY - minY || 1));
+  const X = (x) => pad + (x - minX) * s, Y = (y) => H - pad - (y - minY) * s;
+  const colOf = { a: "var(--a)", b: "var(--b)", both: "var(--quiet)" };
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Word clouds and their centers">`;
+  svg += `<defs><marker id="ax" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--axis)"/></marker></defs>`;
+  [[r2p, `toward ${n2}`, "end", 18], [r1p, `toward ${n1}`, "start", -10]].forEach(([p, lab, anc, dy]) => {
+    svg += `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(p[0])}" y2="${Y(p[1])}" stroke="var(--axis)" stroke-width="1.5" marker-end="url(#ax)"/>`;
+    svg += `<text x="${X(p[0]) + (anc === "start" ? 8 : 0)}" y="${Y(p[1]) + dy}" font-size="13" font-weight="600" text-anchor="${anc}">${esc(lab)}</text>`;
+  });
+  pts.forEach(({ w, p, kind }) => {
+    svg += `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="4" fill="${colOf[kind]}"/>`;
+    svg += `<text x="${(X(p[0]) + 7).toFixed(1)}" y="${(Y(p[1]) + 4).toFixed(1)}" font-size="12">${esc(w)}</text>`;
+  });
+  centers.forEach((c) => {
+    const x = X(c.p[0]), y = Y(c.p[1]);
+    svg += c.hollow
+      ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="none" stroke="${c.col}" stroke-width="2"><title>${c.lab}</title></circle>`
+      : `<path d="M${x.toFixed(1)} ${(y - 9).toFixed(1)}l9 9l-9 9l-9 -9z" fill="${c.col}" stroke="var(--ink)" stroke-width="1"><title>${c.lab}</title></path>`;
+  });
+  // legend
+  const lg = [["var(--a)", "Phrase A words", "dot"], ["var(--b)", "Phrase B words", "dot"], ["var(--quiet)", "words in both", "dot"], ["var(--ink)", "cloud center", "diamond"], ["var(--ink)", "weighted center (attention)", "ring"]];
+  lg.forEach(([c, t, m], i) => {
+    const y = 24 + i * 20, x = W - 230;
+    svg += m === "dot" ? `<circle cx="${x}" cy="${y - 4}" r="4" fill="${c}"/>` : m === "diamond" ? `<path d="M${x} ${y - 11}l6 6l-6 6l-6 -6z" fill="none" stroke="${c}"/>` : `<circle cx="${x}" cy="${y - 4}" r="5" fill="none" stroke="${c}" stroke-width="2"/>`;
+    svg += `<text x="${x + 12}" y="${y}" font-size="12" style="fill:var(--quiet)">${t}</text>`;
+  });
+  svg += `</svg>`;
+  $("c-out").innerHTML = unknownNote(unknown) +
+    `<div class="panel"><strong>Lean = similarity to ${esc(n1)} minus similarity to ${esc(n2)}</strong><p class="help">Positive leans toward ${esc(n1)}, negative toward ${esc(n2)}. "Weighted" gives rarer, more specific words more pull, a rough stand-in for attention.</p>${tbl}</div>` +
+    `<div class="panel">${svg}<p class="help">Real word positions, flattened onto the flat plane set by the two reference directions. Most of each arrow points off this plane, so the drawing shows only the part that matters for the comparison.</p></div>`;
+}
+
+// ---------- 3. Analogies ----------
+function runAnalogy() {
+  if (!READY) return;
+  const a = $("a-1").value.trim().toLowerCase(), b = $("a-2").value.trim().toLowerCase(), c = $("a-3").value.trim().toLowerCase();
+  const missing = [a, b, c].filter((w) => !INDEX.has(w));
+  if (missing.length) { $("a-out").innerHTML = unknownNote(missing); return; }
+  const va = vec(a), vb = vec(b), vc = vec(c);
+  const q = unit(va.map((x, d) => (x - vb[d] + vc[d]) / 3));
+  const best = [];
+  for (let i = 0; i < VOCAB.length; i++) {
+    const w = VOCAB[i];
+    if (w === a || w === b || w === c) continue;
+    const s = dot(q, vec(w));
+    if (best.length < 10 || s > best[best.length - 1][1]) {
+      best.push([w, s]); best.sort((x, y) => y[1] - x[1]); if (best.length > 10) best.pop();
+    }
+  }
+  $("a-out").innerHTML = `<div class="panel"><strong>${esc(a)} \u2212 ${esc(b)} + ${esc(c)} lands nearest to:</strong><table>` +
+    best.map(([w, s], i) => `<tr><td>${i + 1}. ${esc(w)}</td><td>${fmt(s)}</td></tr>`).join("") + `</table>` +
+    `<p class="help">The number is the cosine score between the result arrow and each word. The input words are left out of the list.</p></div>`;
+}
+
+// ---------- wiring ----------
+document.querySelectorAll("nav button").forEach((btn) => btn.addEventListener("click", () => {
+  document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", b === btn));
+  ["words", "clouds", "analogy"].forEach((t) => ($("tab-" + t).hidden = t !== btn.dataset.tab));
+}));
+$("w-go").addEventListener("click", runWords);
+$("c-go").addEventListener("click", runClouds);
+$("a-go").addEventListener("click", runAnalogy);
+$("w-in").addEventListener("keydown", (e) => e.key === "Enter" && runWords());
+["a-1", "a-2", "a-3"].forEach((id) => $(id).addEventListener("keydown", (e) => e.key === "Enter" && runAnalogy()));
+load().catch((e) => { $("status").textContent = "Could not load the word vectors: " + e.message; });
+</script>
+</body>
+</html>

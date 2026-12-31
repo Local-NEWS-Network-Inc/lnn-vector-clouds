@@ -1,0 +1,21 @@
+
+king - man + woman:
+  queen      0.770
+  monarch    0.684
+  throne     0.676
+
+Coupon lean, plain average:
+  A: plain coupon          community=0.664 transaction=0.710 lean=-0.046
+  B: nominate a teacher    community=0.696 transaction=0.685 lean=+0.011
+  C: phone case sale       community=0.599 transaction=0.760 lean=-0.161
+
+Coupon lean, weighted (crude attention):
+  A: plain coupon          community=0.650 transaction=0.702 lean=-0.052
+  B: nominate a teacher    community=0.685 transaction=0.654 lean=+0.031
+  C: phone case sale       community=0.555 transaction=0.756 lean=-0.201
+
+Single words:
+  teacher   vs community  0.482
+  teacher   vs discount   0.134
+  nominate  vs honor      0.292
+  repair    vs discount   0.151
